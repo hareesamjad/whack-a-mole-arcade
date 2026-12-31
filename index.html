@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Whack-a-Mole Arcade — Fast-Paced Cartoon Browser Game</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ffcf33' stroke='%237d4517' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle'%3E%F0%9F%94%A8%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="Play Whack-a-Mole Arcade right in your browser! Hit cute cartoon moles, catch Golden Moles, dodge Bomb Moles, chain combos, trigger bonus rounds, and challenge your friends on WhatsApp." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Animated Sunlit Meadow Backdrop -->
+  <div class="meadow-bg" aria-hidden="true">
+    <div class="sun-glow"></div>
+    <svg class="cloud cloud-1" viewBox="0 0 180 70" fill="none">
+      <path d="M35 60h112a22 22 0 0 0 2-44 34 34 0 0 0-63-8A24 24 0 0 0 43 26a18 18 0 0 0-8 34Z" fill="#FFFFFF" fill-opacity="0.92"/>
+    </svg>
+    <svg class="cloud cloud-2" viewBox="0 0 150 60" fill="none">
+      <path d="M26 52h98a18 18 0 0 0 1-36 28 28 0 0 0-51-6 20 20 0 0 0-36 14 15 15 0 0 0-12 28Z" fill="#FFFFFF" fill-opacity="0.82"/>
+    </svg>
+    <svg class="cloud cloud-3" viewBox="0 0 120 50" fill="none">
+      <path d="M20 44h78a15 15 0 0 0 1-30 23 23 0 0 0-43-5 16 16 0 0 0-28 11 12 12 0 0 0-8 24Z" fill="#FFFFFF" fill-opacity="0.72"/>
+    </svg>
+    <svg class="hills" viewBox="0 0 1440 280" preserveAspectRatio="none">
+      <path d="M0 175 C220 90, 420 215, 710 145 C980 80, 1210 190, 1440 125 L1440 280 L0 280 Z" fill="#5ED16B"/>
+      <path d="M0 205 C260 145, 520 245, 840 180 C1120 125, 1300 220, 1440 185 L1440 280 L0 280 Z" fill="#3DBB52"/>
+      <path d="M0 238 C320 200, 620 265, 960 225 C1190 198, 1330 248, 1440 232 L1440 280 L0 280 Z" fill="#2A9A40"/>
+    </svg>
+  </div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Floating Hammer (follows pointer on desktop / swings on tap) -->
+  <div id="mallet-cursor" class="mallet-cursor" aria-hidden="true">
+    <svg viewBox="0 0 100 100" class="mallet-svg">
+      <!-- Handle -->
+      <rect x="44" y="42" width="14" height="50" rx="7" fill="#D98A3C" stroke="#6E3B12" stroke-width="4" transform="rotate(-32 51 67)"/>
+      <rect x="47" y="46" width="5" height="40" rx="2.5" fill="#F2B86B" opacity="0.65" transform="rotate(-32 51 67)"/>
+      <!-- Mallet Head -->
+      <g transform="rotate(-32 38 34)">
+        <rect x="10" y="14" width="56" height="36" rx="12" fill="#E64833" stroke="#6E1A11" stroke-width="4.5"/>
+        <rect x="16" y="19" width="44" height="10" rx="5" fill="#FF7B63" opacity="0.7"/>
+        <ellipse cx="14" cy="32" rx="7" ry="15" fill="#F8D258" stroke="#6E3B12" stroke-width="4"/>
+        <ellipse cx="62" cy="32" rx="7" ry="15" fill="#F8D258" stroke="#6E3B12" stroke-width="4"/>
+        <circle cx="38" cy="32" r="5" fill="#FFE89E"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Global Top Chrome (Sound & Quick Nav) -->
+  <header class="top-chrome">
+    <button id="btn-home-logo" class="brand-badge" type="button" aria-label="Return to Welcome Screen">
+      <span class="brand-icon" aria-hidden="true">🔨</span>
+      <span class="brand-text">MOLE BASH</span>
+    </button>
+    <div class="chrome-actions">
+      <button id="btn-open-profile" class="icon-pill" type="button" title="Player Name">
+        <span aria-hidden="true">😎</span>
+        <span id="player-name-label" class="pill-text">Player</span>
+      </button>
+      <button id="btn-toggle-music" class="icon-btn" type="button" title="Toggle Music (M)" aria-label="Toggle Background Music">
+        <span id="music-icon">🎵</span>
+      </button>
+      <button id="btn-toggle-sfx" class="icon-btn" type="button" title="Toggle Sound Effects" aria-label="Toggle Sound Effects">
+        <span id="sfx-icon">🔊</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main App Stage -->
+  <main class="app-stage">
+    <!-- ==================== SCREEN 1: WELCOME ==================== -->
+    <section id="screen-welcome" class="screen screen-active" aria-label="Welcome Screen">
+      <div class="hero-card">
+        <div id="challenge-banner" class="challenge-banner hidden" role="status">
+          <span class="challenge-icon">⚔️</span>
+          <span id="challenge-banner-text">Beat your friend's high score!</span>
+        </div>
+
+        <div class="hero-mascot" aria-hidden="true" id="welcome-mascot"></div>
+
+        <h1 class="game-title">WHACK-A-MOLE</h1>
+        <p class="game-subtitle">Bonk funny moles, grab golden crowns, dodge bombs &amp; climb the leaderboard!</p>
+
+        <div class="best-strip">
+          <div class="best-item">
+            <span class="best-label">Personal Best</span>
+            <span id="welcome-best-score" class="best-value">0</span>
+          </div>
+          <div class="best-divider"></div>
+          <div class="best-item">
+            <span class="best-label">Daily Streak</span>
+            <span id="welcome-streak" class="best-value">0🔥</span>
+          </div>
+          <div class="best-divider"></div>
+          <div class="best-item">
+            <span class="best-label">Trophies</span>
+            <span id="welcome-trophies" class="best-value">0/10</span>
+          </div>
+        </div>
+
+        <div class="hero-cta-group">
+          <button id="btn-play" class="btn-arcade btn-primary btn-xl" type="button">
+            <span>▶ PLAY NOW</span>
+          </button>
+          <button id="btn-daily-cta" class="btn-arcade btn-gold btn-md" type="button">
+            <span>📅 Daily Challenge</span>
+          </button>
+        </div>
+
+        <div class="secondary-nav">
+          <button id="btn-open-leaderboard" class="btn-chip" type="button">
+            <span>🏆 Leaderboard</span>
+          </button>
+          <button id="btn-open-achievements" class="btn-chip" type="button">
+            <span>🎖️ Achievements</span>
+          </button>
+          <button id="btn-open-howto" class="btn-chip" type="button">
+            <span>📖 Guide</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: DIFFICULTY ==================== -->
+    <section id="screen-difficulty" class="screen" aria-label="Difficulty Selection Screen">
+      <div class="panel-card">
+        <div class="panel-header">
+          <button id="btn-diff-back" class="btn-back" type="button" aria-label="Back to Welcome">←</button>
+          <h2 class="panel-title">Choose Your Speed</h2>
+          <span class="panel-spacer"></span>
+        </div>
+
+        <p class="panel-desc">30 seconds on the clock. Hit the bonus threshold to unlock a +10s frenzy round!</p>
+
+        <div class="difficulty-grid">
+          <button class="diff-card diff-easy" data-difficulty="easy" type="button">
+            <div class="diff-badge">🐢 CHILL</div>
+            <h3 class="diff-name">Easy</h3>
+            <p class="diff-text">Relaxed moles, generous timing &amp; fewer bombs.</p>
+            <div class="diff-meta">
+              <span>Bonus at <strong>120</strong></span>
+              <span>Best: <strong id="best-easy">0</strong></span>
+            </div>
+          </button>
+
+          <button class="diff-card diff-medium" data-difficulty="medium" type="button">
+            <div class="diff-badge">⚡ CLASSIC</div>
+            <h3 class="diff-name">Medium</h3>
+            <p class="diff-text">Snappy arcade pace with spicy combos &amp; bombs.</p>
+            <div class="diff-meta">
+              <span>Bonus at <strong>180</strong></span>
+              <span>Best: <strong id="best-medium">0</strong></span>
+            </div>
+          </button>
+
+          <button class="diff-card diff-hard" data-difficulty="hard" type="button">
+            <div class="diff-badge">🔥 TURBO</div>
+            <h3 class="diff-name">Hard</h3>
+            <p class="diff-text">Lightning moles, wild multi-pops &amp; big rewards.</p>
+            <div class="diff-meta">
+              <span>Bonus at <strong>240</strong></span>
+              <span>Best: <strong id="best-hard">0</strong></span>
+            </div>
+          </button>
+        </div>
+
+        <div class="daily-strip">
+          <div class="daily-info">
+            <span class="daily-tag" id="diff-daily-tag">DAILY CHALLENGE</span>
+            <strong id="diff-daily-name">Golden Rush</strong>
+            <span id="diff-daily-desc">Extra Golden Moles! Target: 180 pts</span>
+          </div>
+          <button id="btn-start-daily" class="btn-arcade btn-gold btn-sm" type="button">Play Daily</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: GAMEPLAY ==================== -->
+    <section id="screen-gameplay" class="screen" aria-label="Main Gameplay Screen">
+      <div class="game-layout">
+        <!-- HUD Bar -->
+        <div class="hud-bar">
+          <div class="hud-stat hud-score">
+            <span class="hud-label">Score</span>
+            <span id="hud-score" class="hud-value">0</span>
+          </div>
+
+          <div class="hud-center">
+            <div class="timer-pill" id="timer-pill">
+              <span class="timer-icon">⏱</span>
+              <span id="hud-timer" class="timer-value">30</span>
+              <span class="timer-unit">s</span>
+            </div>
+            <div class="timer-track">
+              <div id="timer-fill" class="timer-fill"></div>
+            </div>
+          </div>
+
+          <div class="hud-stat hud-best">
+            <span class="hud-label">Best</span>
+            <span id="hud-best" class="hud-value">0</span>
+          </div>
+
+          <button id="btn-pause" class="btn-pause" type="button" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
+        </div>
+
+        <!-- Status Strip: Mode, Combo, Bonus Bar, Active Effects -->
+        <div class="status-strip">
+          <div class="mode-tag" id="hud-mode-tag">MEDIUM</div>
+          <div class="combo-badge hidden" id="hud-combo">🔥 COMBO x2</div>
+          <div class="bonus-progress" id="bonus-progress-wrap">
+            <span class="bonus-label" id="bonus-label">Bonus 0/180</span>
+            <div class="bonus-bar-track">
+              <div id="bonus-bar-fill" class="bonus-bar-fill"></div>
+            </div>
+          </div>
+          <div class="active-fx" id="active-fx">
+            <span id="fx-slow" class="fx-pill fx-slow hidden">❄️ SLOW <b id="fx-slow-t">5</b>s</span>
+            <span id="fx-double" class="fx-pill fx-double hidden">⚡ 2X <b id="fx-double-t">6</b>s</span>
+          </div>
+        </div>
+
+        <!-- In-game Challenge / Daily Ribbon -->
+        <div id="ingame-goal-ribbon" class="ingame-goal-ribbon hidden">
+          <span id="ingame-goal-text">Target: 200 pts</span>
+        </div>
+
+        <!-- Playfield Board (3×3 Grid) -->
+        <div id="game-board" class="game-board" role="application" aria-label="Whack-a-Mole 3 by 3 grid">
+          <!-- Bonus / Alert Banner Overlay Inside Board -->
+          <div id="board-toast" class="board-toast hidden" role="alert">BONUS ROUND!</div>
+
+          <div class="holes-grid" id="holes-grid">
+            <!-- 9 holes dynamically rendered by JS for crisp SVG reuse -->
+          </div>
+
+          <!-- Floating FX Layer -->
+          <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+        </div>
+
+        <!-- Power-Up Tray (Chargeable & Collectible!) -->
+        <div class="powerup-tray">
+          <button id="btn-power-slow" class="power-btn power-slow" type="button" disabled title="Slow Motion (1 charge per game or hit ❄️)">
+            <span class="power-emoji">❄️</span>
+            <span class="power-info">
+              <strong>Slow-Mo</strong>
+              <small id="slow-charge-label">x1 Ready</small>
+            </span>
+          </button>
+          <button id="btn-power-double" class="power-btn power-double" type="button" disabled title="Double Points (1 charge per game or hit ⚡)">
+            <span class="power-emoji">⚡</span>
+            <span class="power-info">
+              <strong>2x Points</strong>
+              <small id="double-charge-label">x1 Ready</small>
+            </span>
+          </button>
+          <div class="live-accuracy">
+            <span class="hud-label">Hits</span>
+            <strong id="hud-hits">0</strong>
+            <span class="dot-sep">•</span>
+            <span class="hud-label">Acc</span>
+            <strong id="hud-acc">100%</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 4: PAUSE OVERLAY ==================== -->
+    <div id="screen-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="modal-card modal-compact">
+        <div class="modal-emoji" aria-hidden="true">⏸️</div>
+        <h2 id="pause-title" class="modal-title">Game Paused</h2>
+        <div class="pause-stats">
+          <div><span>Score</span><strong id="pause-score">0</strong></div>
+          <div><span>Time Left</span><strong id="pause-time">30s</strong></div>
+          <div><span>Combo</span><strong id="pause-combo">0</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn-arcade btn-primary btn-md" type="button">▶ Resume</button>
+          <button id="btn-pause-restart" class="btn-arcade btn-gold btn-md" type="button">↻ Restart</button>
+          <button id="btn-pause-quit" class="btn-arcade btn-neutral btn-sm" type="button">Exit to Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SCREEN 5: GAME OVER SPLASH ==================== -->
+    <div id="screen-gameover" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+      <div class="modal-card modal-compact gameover-card">
+        <div class="gameover-burst" id="gameover-emoji">⏰</div>
+        <h2 id="gameover-title" class="gameover-title">TIME'S UP!</h2>
+        <p id="gameover-subtitle" class="gameover-subtitle">What a bonking frenzy!</p>
+        <div class="gameover-score-pill">
+          <span>Final Score</span>
+          <strong id="gameover-score">0</strong>
+        </div>
+        <div id="gameover-new-best" class="new-best-tag hidden">🎉 NEW HIGH SCORE!</div>
+        <div class="modal-actions">
+          <button id="btn-view-results" class="btn-arcade btn-primary btn-md" type="button">📊 See Results</button>
+          <button id="btn-gameover-replay" class="btn-arcade btn-gold btn-sm" type="button">↻ Play Again</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SCREEN 6: RESULTS ==================== -->
+    <section id="screen-results" class="screen" aria-label="Results Screen">
+      <div class="panel-card results-card">
+        <div class="results-header">
+          <div id="results-rank-badge" class="rank-badge">🏆</div>
+          <h2 id="results-headline" class="panel-title">Awesome Run!</h2>
+          <p id="results-sub" class="panel-desc">Medium Mode • Daily Challenge</p>
+        </div>
+
+        <div id="results-new-best-banner" class="new-best-banner hidden">
+          🎊 NEW PERSONAL BEST! You beat your previous record!
+        </div>
+        <div id="results-challenge-outcome" class="challenge-outcome hidden"></div>
+
+        <div class="results-hero-scores">
+          <div class="big-score-box primary">
+            <span class="box-label">Final Score</span>
+            <strong id="res-score" class="box-val">0</strong>
+          </div>
+          <div class="big-score-box gold">
+            <span class="box-label">Best Score</span>
+            <strong id="res-best" class="box-val">0</strong>
+          </div>
+          <div class="big-score-box mint">
+            <span class="box-label">Accuracy</span>
+            <strong id="res-accuracy" class="box-val">0%</strong>
+          </div>
+        </div>
+
+        <div class="results-metrics">
+          <div class="metric-row"><span>Moles Hit</span><strong id="res-hits">0</strong></div>
+          <div class="metric-row"><span>Golden Moles</span><strong id="res-golden">0</strong></div>
+          <div class="metric-row"><span>Bombs Hit</span><strong id="res-bombs">0</strong></div>
+          <div class="metric-row"><span>Max Combo</span><strong id="res-max-combo">0</strong></div>
+          <div class="metric-row"><span>Missed / Escaped</span><strong id="res-misses">0</strong></div>
+          <div class="metric-row"><span>Bonus Round</span><strong id="res-bonus">No</strong></div>
+        </div>
+
+        <div id="res-achievements-unlocked" class="unlocked-strip hidden">
+          <span class="unlocked-title">🎖️ New Achievements Unlocked!</span>
+          <div id="res-achievements-list" class="unlocked-list"></div>
+        </div>
+
+        <!-- Primary Restart + Viral Sharing -->
+        <div class="results-actions">
+          <button id="btn-play-again" class="btn-arcade btn-primary btn-lg" type="button">
+            <span>↻ Play Again</span>
+          </button>
+          <button id="btn-change-diff" class="btn-arcade btn-neutral btn-md" type="button">
+            <span>Modes</span>
+          </button>
+        </div>
+
+        <div class="viral-share-box">
+          <span class="share-heading">Share &amp; Challenge Friends</span>
+          <div class="share-buttons">
+            <button id="btn-share-whatsapp" class="btn-share btn-whatsapp" type="button">
+              <span>💬 WhatsApp</span>
+            </button>
+            <button id="btn-challenge-friend" class="btn-share btn-challenge" type="button">
+              <span>⚔️ Challenge Link</span>
+            </button>
+            <button id="btn-res-leaderboard" class="btn-share btn-lb" type="button">
+              <span>🏆 Leaderboard</span>
+            </button>
+          </div>
+          <p id="share-feedback" class="share-feedback" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: LEADERBOARD ==================== -->
+  <div id="modal-leaderboard" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+    <div class="modal-card modal-wide">
+      <div class="panel-header">
+        <span class="panel-spacer"></span>
+        <h2 id="lb-title" class="panel-title">🏆 Global Leaderboard</h2>
+        <button class="btn-close-modal" data-close="modal-leaderboard" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="tab-strip" role="tablist">
+        <button class="tab-btn active" data-lb-tab="all" type="button">All</button>
+        <button class="tab-btn" data-lb-tab="easy" type="button">Easy</button>
+        <button class="tab-btn" data-lb-tab="medium" type="button">Medium</button>
+        <button class="tab-btn" data-lb-tab="hard" type="button">Hard</button>
+        <button class="tab-btn" data-lb-tab="daily" type="button">Daily</button>
+      </div>
+      <div id="leaderboard-list" class="leaderboard-list"></div>
+      <p class="modal-footnote">Global rankings include top arcade challengers &amp; your saved local runs.</p>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ACHIEVEMENTS ==================== -->
+  <div id="modal-achievements" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ach-title">
+    <div class="modal-card modal-wide">
+      <div class="panel-header">
+        <span class="panel-spacer"></span>
+        <h2 id="ach-title" class="panel-title">🎖️ Achievements &amp; Rewards</h2>
+        <button class="btn-close-modal" data-close="modal-achievements" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="ach-summary">
+        <span id="ach-progress-text">0 / 10 Unlocked</span>
+        <div class="ach-bar-track"><div id="ach-bar-fill" class="ach-bar-fill"></div></div>
+      </div>
+      <div id="achievements-grid" class="achievements-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: HOW TO PLAY ==================== -->
+  <div id="modal-howto" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <div class="modal-card modal-wide">
+      <div class="panel-header">
+        <span class="panel-spacer"></span>
+        <h2 id="howto-title" class="panel-title">📖 Quick Guide</h2>
+        <button class="btn-close-modal" data-close="modal-howto" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-item">
+          <span class="guide-badge mole-bg">+10</span>
+          <div><strong>Classic Mole</strong><p>Tap fast before it dives back underground! Chain hits to build combos.</p></div>
+        </div>
+        <div class="guide-item">
+          <span class="guide-badge gold-bg">+50</span>
+          <div><strong>Golden Mole</strong><p>Rare royal mole! Sparks brightly — grab it for huge points.</p></div>
+        </div>
+        <div class="guide-item">
+          <span class="guide-badge bomb-bg">-20</span>
+          <div><strong>Bomb Mole</strong><p>Hands off! Hitting it costs 20 points and breaks your combo.</p></div>
+        </div>
+        <div class="guide-item">
+          <span class="guide-badge slow-bg">❄️</span>
+          <div><strong>Slow-Mo Power-Up</strong><p>Freezes time pace for 5 seconds. Use your charge or whack the icon!</p></div>
+        </div>
+        <div class="guide-item">
+          <span class="guide-badge dbl-bg">⚡</span>
+          <div><strong>2x Points Power-Up</strong><p>Doubles every single mole hit for 6 seconds!</p></div>
+        </div>
+        <div class="guide-item">
+          <span class="guide-badge bonus-bg">🎉</span>
+          <div><strong>Bonus Round</strong><p>Hit the mode score target to get +10s of pure bomb-free frenzy!</p></div>
+        </div>
+      </div>
+      <p class="modal-footnote">Desktop tip: Press keys <strong>1–9</strong> to whack holes, <strong>P</strong> to pause, <strong>M</strong> to mute music.</p>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PLAYER PROFILE ==================== -->
+  <div id="modal-profile" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+    <div class="modal-card modal-compact">
+      <div class="panel-header">
+        <span class="panel-spacer"></span>
+        <h2 id="profile-title" class="panel-title">Your Player Tag</h2>
+        <button class="btn-close-modal" data-close="modal-profile" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="panel-desc">Shown on the leaderboard and when you challenge friends.</p>
+      <label class="input-label" for="input-player-name">Nickname</label>
+      <input id="input-player-name" class="text-input" type="text" maxlength="16" placeholder="e.g. BonkMaster" />
+      <div class="modal-actions">
+        <button id="btn-save-profile" class="btn-arcade btn-primary btn-md" type="button">Save Name</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container for Achievement Unlocks -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
